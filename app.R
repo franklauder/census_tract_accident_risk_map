@@ -30,3 +30,47 @@ make_labels <- function(df) {
     df$spatial_RR_upper
   ) |> lapply(HTML)
 }
+
+ui <- page_sidebar(
+  title = "Massacusetts Census Tract Acccident Risk",
+  theme = bs_theme(bootswatch = "flatly"),
+  fillable = TRUE,
+
+  sidebar = sidebar(
+    width = 300,
+    sliderInput(
+      inputId = "rr_range",
+      label = "Filter Spatial Rate Multiplier (RR):",
+      min = rr_min,
+      max = rr_max,
+      value = c(rr_min, rr_max),
+      step = 0.1,
+      post = "x"
+    ),
+    selectizeInput(
+      inputId = "selected_geoid",
+      label = "Zoom to Census Tract (GEOID):",
+      choices = c("All Tracts" = "", sort(unique(map_icar_sf$GEOID))),
+      selected = "",
+      options = list(placeholder = "Type or select a GEOID...")
+    ),
+    actionButton(
+      inputId = "reset_view",
+      label = "Reset Map & Filters",
+      class = "btn-outline-secondary w-100 mt-2"
+    ),
+    hr(),
+    uiOutput("tract_summary"),
+    helpText(
+      "Values > 1.0x (red) indicate higher accident risk then the statewide baseline ",
+      "after adjusting for population, day type, month, and neighbor splillover."
+    )
+  ),
+  card(
+    full_screen = TRUE,
+    card_body(
+      padding = 0,
+      leafletOutput("icar_map", height = "100%")
+    )
+  )
+)
