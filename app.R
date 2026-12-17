@@ -5,12 +5,14 @@ library(dplyr)
 library(leaflet)
 library(htmltools)
 
-map_icar_sf <- readRDS("data/map_icar_app")
 
-state_bbox <- as.numeric(state_bbox(map_icar_sf))
+
+map_icar_sf <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/map_icar_app.rds")
+
+state_bbox <- as.numeric(st_bbox(map_icar_sf))
 max_val <- max(abs(log(map_icar_sf$spatial_RR)), na.rm = TRUE)
 rr_min <- floor(min(map_icar_sf$spatial_RR, na.rm = TRUE) * 10) / 10
-rr_min <- ceiling(max(map_icar_sf$spatial_RR, na.rm = TRUE) * 10) /10
+rr_max <- ceiling(max(map_icar_sf$spatial_RR, na.rm = TRUE) * 10) /10
 
 
 pal_car <- colorNumeric(
@@ -186,5 +188,6 @@ server <- function(input, output, session) {
       sprintf("%s of $s (%.1f%%)", format(n_shown, big.mark = ","), format(n_total, big.mark = ","), (n_shown / n_total) *100)
     )
   })
+  }
   
   shinyApp(ui, server)
