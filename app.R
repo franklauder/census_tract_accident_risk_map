@@ -74,3 +74,117 @@ ui <- page_sidebar(
     )
   )
 )
+
+
+server <- function(input, output, session) {
+  
+  filtered_tracts <- reactive({
+    map_icar_sf |> 
+      filter(
+        spatial_RR >= input$rr_range[1],
+        spatial_RR <= input$rr_range[2]
+      )
+  })
+
+
+  output$icar_map <- renderLeaflet({
+    leaflet(map_icar_sf) |> 
+      addProviderTiles(providers$Esri.WorldStreetMap, group = "Light Basemap") |> 
+      addProviderTiles(providers$OpenStreetMap, group = "Street Map") |> 
+      fitBounds(state_bbox[1], state_bbox[2], state_bbox[3], state_bbox[4]) |> 
+      addPolygons(
+        layerId = ~GEOID,
+        fillColor = ~pal_car(log(spatial_RR)),
+        weight = 0.5,
+        opacity = 1,
+        color = "white",
+        fillOpacity = 0.75,
+        highlightOptions = highlightOptions(
+          weight = 2,
+          color = "#222222",
+          fillOpacity = 0.9,
+          bringToFront = TRUE
+
+        ),
+        label = make_labels(map_icar_sf),
+        labelOptions = labelOptions(
+          style = list("font-weight" = "normal", padding = "4px 8px"),
+          textsize = "13px",
+          direction = "auto"
+        )
+      ) |> 
+      addLayersControl(
+        baseGroups = c("Light Basemap", "Street Map"),
+        options = layersControlOptions(collapsed = TRUE)
+      )  |> 
+      addLegend(
+        pal = pal_car,
+        values = c(-max_val, max_val),
+        opacity = 0.75,
+        title = "Log Spatial RR<br>(0 = Statewide Avg)",
+        position = "bottomright"
+      )  
+  })
+
+  # Update polygons dynamically when slider changes
+  observeEvent(filtered_tracts(),{
+    df <- filtered_tracts()
+    proxy <- leafletProxy("icar_map") |> 
+      clearShapes()
+
+    if (nrow(df) > 0) {
+      proxy |> 
+        addPolygons(
+          data = df,
+          layerId = ~GEOID,
+          fillColor = ~pal_car(log(spatial_RR)),
+          weight = 0.5,
+          opacity = 1,
+          color = "white",
+          fillOpacity = 0.75,
+          highlightOptions = highlightOptions(
+            weight = 2,
+            color = "#222222",
+            fillOpacity = 0.9,
+            bringToFront = TRUE
+          ),
+          label = make_labels(df),
+          labelOptions = labelOptions(
+            style = list("font-weight" = "normal", padding = "4px 8px"),
+            textsize = "13px",
+            direction = "auto"
+          )
+        )
+    }
+  }, ignoreInit = TRUE)
+
+  # Zoom to a specific GEOID when chosen from dropdown
+  observeEvent(input$selected_geoid, {
+    req(input$selected_geoid != "")
+    target <- map_icar_sf |> filter(GEOID == input$selected_geoid)
+    if (nrow(target) == 1) {
+      bbox <- as.numeric(st_bbox(target))
+      leafletProxy("icar_map") |> 
+        fitBounds(bbox[1], bbox[2], bbox[3], bbox[4], options = list(maxZoom = 13))
+    }
+  })
+
+  # Reset button handler
+  observeEvent(input$reset_view, {
+    updateSliderInput(session, "rr_range", value = c(rr_min, rr_max))
+    updateSelectizeInput(session, "selected_geoid", selected = "")
+    leafletProxy("icar_map") |> 
+      fitBounds(state_bbox[1], state_bbox[2], state_bbox[3], state_bbox[4])
+  })
+
+  # Live tract count summary in sidebar
+  output$tract_summary <- render({
+    n_shown <- nrow(filtered_tracts())
+    n_total <- nrow(map_icar_sf)
+    tags$p(
+      tags$strong("Displayed Tracts: "),
+      sprintf("%s of $s (%.1f%%)", format(n_shown, big.mark = ","), format(n_total, big.mark = ","), (n_shown / n_total) *100)
+    )
+  })
+  
+  shinyApp(ui, server)
