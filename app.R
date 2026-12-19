@@ -9,6 +9,9 @@ library(htmltools)
 
 map_icar_sf <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/map_icar_app.rds")
 
+
+
+
 state_bbox <- as.numeric(st_bbox(map_icar_sf))
 max_val <- max(abs(log(map_icar_sf$spatial_RR)), na.rm = TRUE)
 rr_min <- floor(min(map_icar_sf$spatial_RR, na.rm = TRUE) * 10) / 10
@@ -25,7 +28,7 @@ make_labels <- function(df) {
   sprintf(
     "<strong>Tract GEOID:</strong> %s<br/> 
      <strong>Spatial Rate Multiplier:</strong> %.2fx<br/>
-     <strong>95% CrI: </strong> [%.2fx, %.2fx",
+     <strong>95%% CrI:</strong> [%.2fx, %.2fx",
     df$GEOID,
     df$spatial_RR,
     df$spatial_RR_lower,
@@ -91,8 +94,8 @@ server <- function(input, output, session) {
 
   output$icar_map <- renderLeaflet({
     leaflet(map_icar_sf) |> 
-      addProviderTiles(providers$Esri.WorldStreetMap, group = "Light Basemap") |> 
-      addProviderTiles(providers$OpenStreetMap, group = "Street Map") |> 
+      addProviderTiles(providers$Esri.WorldGrayCanvas, group = "Light Basemap") |> 
+      addProviderTiles(providers$Esri.WorldStreetMap, group = "Street Map") |> 
       fitBounds(state_bbox[1], state_bbox[2], state_bbox[3], state_bbox[4]) |> 
       addPolygons(
         layerId = ~GEOID,
@@ -180,12 +183,12 @@ server <- function(input, output, session) {
   })
 
   # Live tract count summary in sidebar
-  output$tract_summary <- render({
+  output$tract_summary <- renderUI({
     n_shown <- nrow(filtered_tracts())
     n_total <- nrow(map_icar_sf)
     tags$p(
       tags$strong("Displayed Tracts: "),
-      sprintf("%s of $s (%.1f%%)", format(n_shown, big.mark = ","), format(n_total, big.mark = ","), (n_shown / n_total) *100)
+      sprintf("%s of %s (%.1f%%)", format(n_shown, big.mark = ","), format(n_total, big.mark = ","), (n_shown / n_total) *100)
     )
   })
   }
