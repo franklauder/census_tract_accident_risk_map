@@ -9,6 +9,8 @@ library(htmltools)
 
 map_icar_sf <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/map_icar_app.rds")
 
+extreme_tract_count_combined <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/extreme_tract_count_combined.rds")
+
 
 
 
@@ -93,9 +95,10 @@ server <- function(input, output, session) {
 
 
   output$icar_map <- renderLeaflet({
-    leaflet(map_icar_sf) |> 
+    leaflet(map_icar_sf, options = leafletOptions(minZoom = 9.4, maxZoom = 18)) |> 
       addProviderTiles(providers$Esri.WorldGrayCanvas, group = "Light Basemap") |> 
       addProviderTiles(providers$Esri.WorldStreetMap, group = "Street Map") |> 
+      setView(lng = -071.9402820, lat = 42.3116934, zoom = 12) |> 
       fitBounds(state_bbox[1], state_bbox[2], state_bbox[3], state_bbox[4]) |> 
       addPolygons(
         layerId = ~GEOID,
@@ -122,6 +125,16 @@ server <- function(input, output, session) {
         baseGroups = c("Light Basemap", "Street Map"),
         options = layersControlOptions(collapsed = TRUE)
       )  |> 
+      addMarkers(
+    data = extreme_tract_count_combined,
+    lng = ~LONGITUDE,
+    lat = ~LATITUDE,
+    popup = ~paste("Accident ID: ", ID,
+                   "<br>City: ", City,
+                   "<br>Road Type: ", road_category,
+                   "<br>Road: ", Street,
+                   "<br>Accident Extreme Effect: ", accident_extreme_effect)
+  ) |> 
       addLegend(
         pal = pal_car,
         values = c(-max_val, max_val),
