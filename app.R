@@ -30,7 +30,7 @@ make_labels <- function(df) {
   sprintf(
     "<strong>Tract GEOID:</strong> %s<br/> 
      <strong>Spatial Rate Multiplier:</strong> %.2fx<br/>
-     <strong>95%% CrI:</strong> [%.2fx, %.2fx",
+     <strong>95%% CrI:</strong> [%.2fx, %.2fx]",
     df$GEOID,
     df$spatial_RR,
     df$spatial_RR_lower,
@@ -70,7 +70,10 @@ ui <- page_sidebar(
     uiOutput("tract_summary"),
     helpText(
       "Values > 1.0x (red) indicate higher accident risk then the statewide baseline ",
-      "after adjusting for population, day type, month, and neighbor splillover."
+      "after adjusting for population, day type, month, and neighbor splillover.",
+
+      "Markers represent accidents within significantly higher or lower risk census tracts.",
+      "Clicking on a marker provides information on individual accident."
     )
   ),
   card(
@@ -139,7 +142,7 @@ server <- function(input, output, session) {
         pal = pal_car,
         values = c(-max_val, max_val),
         opacity = 0.75,
-        title = "Log Spatial RR<br>(0 = Statewide Avg)",
+        title = "Log Spatial Rate Ratio<br>(0 = Statewide Avg)",
         position = "bottomright"
       )  
   })
