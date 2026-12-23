@@ -4,12 +4,13 @@ library(sf)
 library(dplyr)
 library(leaflet)
 library(htmltools)
+library(renv)
 
 
 
-map_icar_sf <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/map_icar_app.rds")
+map_icar_sf <- readRDS("data/map_icar_sf.rds")
 
-extreme_tract_count_combined <- readRDS("/Users/francislauder/Documents/census_tract_accident_risk_map/data/extreme_tract_count_combined.rds")
+extreme_tract_count_combined <- readRDS("data/extreme_tract_count_combined.rds")
 
 
 
@@ -69,11 +70,9 @@ ui <- page_sidebar(
     hr(),
     uiOutput("tract_summary"),
     helpText(
-      "Values > 1.0x (red) indicate higher accident risk then the statewide baseline ",
-      "after adjusting for population, day type, month, and neighbor splillover.",
+      "Legend Values greater than 1.0x (red) indicate higher accident risk then the statewide baseline ",
+      "after adjusting for population, weekday/weekend, month, and neighbor splillover."
 
-      "Markers represent accidents within significantly higher or lower risk census tracts.",
-      "Clicking on a marker provides information on individual accident."
     )
   ),
   card(
